@@ -24,6 +24,7 @@ return [
     */
     'gateways' => [
         'zarinpal' => [
+            'enabled' => env('ZARINPAL_ENABLED', true),
             'merchant_id' => env('ZARINPAL_MERCHANT_ID'),
             'base_url' => env('ZARINPAL_BASE_URL', 'https://www.zarinpal.com/pg'),
             'payment_url' => env('ZARINPAL_PAYMENT_URL', 'https://www.zarinpal.com/pg/StartPay'),
@@ -31,6 +32,7 @@ return [
         ],
 
         'mellat' => [
+            'enabled' => env('MELLAT_ENABLED', false),
             'terminal_id' => env('MELLAT_TERMINAL_ID'),
             'username' => env('MELLAT_USERNAME'),
             'password' => env('MELLAT_PASSWORD'),
@@ -39,6 +41,7 @@ return [
         ],
 
         'parsian' => [
+            'enabled' => env('PARSIAN_ENABLED', false),
             'pin' => env('PARSIAN_PIN'),
             'originator' => env('PARSIAN_ORIGINATOR', ''),
             'base_url' => env('PARSIAN_BASE_URL', 'https://pep.shaparak.ir'),
@@ -46,6 +49,7 @@ return [
         ],
 
         'saman' => [
+            'enabled' => env('SAMAN_ENABLED', false),
             'terminal_id' => env('SAMAN_TERMINAL_ID'),
             'secret_key' => env('SAMAN_SECRET_KEY', ''),
             'base_url' => env('SAMAN_BASE_URL', 'https://sep.shaparak.ir'),
@@ -53,6 +57,7 @@ return [
         ],
 
         'pasargad' => [
+            'enabled' => env('PASARGAD_ENABLED', false),
             'merchant_code' => env('PASARGAD_MERCHANT_CODE'),
             'terminal_code' => env('PASARGAD_TERMINAL_CODE'),
             'private_key' => env('PASARGAD_PRIVATE_KEY', ''),
@@ -61,6 +66,7 @@ return [
         ],
 
         'idpay' => [
+            'enabled' => env('IDPAY_ENABLED', false),
             'api_key' => env('IDPAY_API_KEY'),
             'merchant_name' => env('IDPAY_MERCHANT_NAME', ''),
             'merchant_phone' => env('IDPAY_MERCHANT_PHONE', ''),
@@ -70,6 +76,7 @@ return [
         ],
 
         'nextpay' => [
+            'enabled' => env('NEXTPAY_ENABLED', false),
             'api_key' => env('NEXTPAY_API_KEY'),
             'customer_phone' => env('NEXTPAY_CUSTOMER_PHONE', ''),
             'base_url' => env('NEXTPAY_BASE_URL', 'https://nextpay.org'),
@@ -77,6 +84,7 @@ return [
         ],
 
         'sepehr' => [
+            'enabled' => env('SEPEHR_ENABLED', false),
             'terminal_id' => env('SEPEHR_TERMINAL_ID'),
             'secret_key' => env('SEPEHR_SECRET_KEY', ''),
             'base_url' => env('SEPEHR_BASE_URL', 'https://sep.shaparak.ir'),
@@ -84,12 +92,14 @@ return [
         ],
 
         'shaparak' => [
+            'enabled' => env('SHAPARAK_ENABLED', false),
             'merchant_id' => env('SHAPARAK_MERCHANT_ID'),
             'base_url' => env('SHAPARAK_BASE_URL', 'https://api.shaparak.ir'),
             'sandbox' => env('SHAPARAK_SANDBOX', false),
         ],
 
         'behpardakht' => [
+            'enabled' => env('BEHPARDAKHT_ENABLED', false),
             'username' => env('BEHPARDAKHT_USERNAME'),
             'password' => env('BEHPARDAKHT_PASSWORD'),
             'payer_id' => env('BEHPARDAKHT_PAYER_ID', ''),
