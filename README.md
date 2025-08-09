@@ -101,46 +101,56 @@ php artisan vendor:publish --provider="Fereydooni\MoneyPort\MoneyPortServiceProv
 MONEY_PORT_DEFAULT_GATEWAY=zarinpal
 
 # Zarinpal Configuration
+ZARINPAL_ENABLED=true
 ZARINPAL_MERCHANT_ID=your_merchant_id
 ZARINPAL_BASE_URL=https://www.zarinpal.com/pg
 ZARINPAL_SANDBOX=false
 
 # Mellat Configuration
+MELLAT_ENABLED=false
 MELLAT_TERMINAL_ID=your_terminal_id
 MELLAT_USERNAME=your_username
 MELLAT_PASSWORD=your_password
 
 # Parsian Configuration
+PARSIAN_ENABLED=false
 PARSIAN_PIN=your_pin
 PARSIAN_ORIGINATOR=your_originator
 
 # Saman Configuration
+SAMAN_ENABLED=false
 SAMAN_TERMINAL_ID=your_terminal_id
 SAMAN_SECRET_KEY=your_secret_key
 
 # Pasargad Configuration
+PASARGAD_ENABLED=false
 PASARGAD_MERCHANT_CODE=your_merchant_code
 PASARGAD_TERMINAL_CODE=your_terminal_code
 PASARGAD_PRIVATE_KEY=your_private_key
 
 # IDPay Configuration
+IDPAY_ENABLED=false
 IDPAY_API_KEY=your_api_key
 IDPAY_MERCHANT_NAME=your_merchant_name
 IDPAY_MERCHANT_PHONE=your_phone
 IDPAY_MERCHANT_EMAIL=your_email
 
 # NextPay Configuration
+NEXTPAY_ENABLED=false
 NEXTPAY_API_KEY=your_api_key
 NEXTPAY_CUSTOMER_PHONE=your_phone
 
 # Sepehr Configuration
+SEPEHR_ENABLED=false
 SEPEHR_TERMINAL_ID=your_terminal_id
 SEPEHR_SECRET_KEY=your_secret_key
 
 # Shaparak Configuration
+SHAPARAK_ENABLED=false
 SHAPARAK_MERCHANT_ID=your_merchant_id
 
 # BehPardakht Configuration
+BEHPARDAKHT_ENABLED=false
 BEHPARDAKHT_USERNAME=your_username
 BEHPARDAKHT_PASSWORD=your_password
 BEHPARDAKHT_PAYER_ID=your_payer_id
@@ -158,12 +168,20 @@ MONEY_PORT_RETRY_DELAY=1000
 
 ## 📖 Basic Usage
 
+### Gateway Selection Behavior
+
+The package now uses a **smart gateway selection** system:
+
+1. **Default Gateway**: Zarinpal is always the default and fallback gateway
+2. **Current Gateway**: When you specify a gateway in `initialize()`, it becomes the current gateway for subsequent operations
+3. **Automatic Fallback**: If no gateway is specified, the system uses the current gateway or falls back to Zarinpal
+
 ### Using the Facade
 
 ```php
 use Fereydooni\MoneyPort\Facades\MoneyPort;
 
-// Initialize payment with default gateway
+// Initialize payment with default gateway (Zarinpal)
 $payment = MoneyPort::initialize([
     'amount' => 100000, // Amount in Rials
     'description' => 'Payment for order #123',
@@ -177,9 +195,16 @@ $payment = MoneyPort::initialize([
     'description' => 'Payment for order #123',
     'callback_url' => 'https://yoursite.com/payment/callback',
     'currency' => 'IRR'
-], 'mellat');
+], 'mellat'); // This will set Mellat as current gateway for subsequent operations
 
-// Verify payment
+// Verify payment (will use the current gateway set in initialize, or default if none specified)
+$verification = MoneyPort::verify([
+    'token' => 'payment_token_from_callback',
+    'amount' => 100000,
+    'transaction_id' => 'order_123'
+]);
+
+// Or specify a different gateway for verification
 $verification = MoneyPort::verify([
     'token' => 'payment_token_from_callback',
     'amount' => 100000,
@@ -279,6 +304,40 @@ class CustomGateway extends AbstractPaymentGateway
 }
 ```
 
+2. **Add the gateway to the enum:**
+
+```php
+// In src/Enums/Gateway.php
+case CUSTOM = 'custom';
+
+public function getDisplayName(): string
+{
+    return match($this) {
+        // ... existing cases
+        self::CUSTOM => 'Custom Gateway',
+    };
+}
+```
+
+3. **Register the gateway in PaymentManager:**
+
+```php
+// In src/Services/PaymentManager.php
+if (($config['custom']['enabled'] ?? false)) {
+    $this->registerGateway(Gateway::CUSTOM, new CustomGateway($config['custom'] ?? []));
+}
+```
+
+4. **Add configuration:**
+
+```php
+// In config/money-port.php
+'custom' => [
+    'enabled' => env('CUSTOM_ENABLED', false),
+    // ... other configuration
+],
+```
+
 2. **Register the gateway:**
 
 ```php
@@ -292,10 +351,24 @@ MoneyPort::registerGateway('custom', new CustomGateway());
 
 The package configuration file (`config/money-port.php`) contains:
 
-- **Default Gateway**: Set the default payment gateway
-- **Gateway Configurations**: Individual settings for each gateway
+- **Default Gateway**: Zarinpal is the default gateway (hardcoded)
+- **Gateway Configurations**: Individual settings for each gateway with enabled/disabled flags
 - **Logging Options**: Configure payment operation logging
 - **HTTP Settings**: Timeout, retry attempts, and delay configuration
+
+### Gateway Management
+
+Each gateway has an `enabled` flag that controls whether it's registered and available:
+
+```env
+# Enable/disable gateways
+ZARINPAL_ENABLED=true      # Default: true (always enabled)
+MELLAT_ENABLED=false       # Default: false
+PARSIAN_ENABLED=false      # Default: false
+# ... other gateways default to false
+```
+
+Only enabled gateways will be registered and available for use. This prevents unnecessary gateway instantiation and improves performance.
 
 ## 🚨 Error Handling
 
@@ -358,6 +431,14 @@ If you encounter any issues or have questions:
 - Review the configuration examples
 
 ## 📈 Changelog
+
+### v1.1.0
+- Added Gateway enum for type-safe gateway management
+- Implemented smart gateway selection system
+- Added enabled/disabled flags for each gateway
+- Only Zarinpal is enabled by default, others must be explicitly enabled
+- Improved gateway state management with current gateway tracking
+- Better performance by only registering enabled gateways
 
 ### v1.0.0
 - Initial release with 10 Iranian payment gateways
