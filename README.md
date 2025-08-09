@@ -10,6 +10,7 @@ A comprehensive Laravel payment package with strategy pattern for multiple payme
 - 📝 **Comprehensive Logging** - All payment operations are logged for debugging
 - 🔧 **Easy Configuration** - Simple configuration file with environment variables
 - 🎯 **Laravel Integration** - Native Laravel service provider and facade
+- 🚀 **Octane Compatible** - Uses scoped bindings for better Octane performance
 - 📦 **Package Ready** - Easy to install and use in any Laravel project
 
 ## Supported Gateways
@@ -23,6 +24,15 @@ A comprehensive Laravel payment package with strategy pattern for multiple payme
 - PHP 8.1 or higher
 - Laravel 10.x or 11.x
 - Guzzle HTTP Client
+
+## Laravel Octane Compatibility
+
+This package is fully compatible with Laravel Octane. It uses `scoped()` bindings instead of `singleton()` to ensure that:
+
+- Each request gets a fresh instance of the PaymentManager
+- No state pollution between requests
+- Better memory management in long-running processes
+- Optimal performance in Octane environments
 
 ## Installation
 

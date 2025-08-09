@@ -16,7 +16,7 @@ class MoneyPortServiceProvider extends ServiceProvider
             __DIR__.'/../config/money-port.php', 'money-port'
         );
 
-        $this->app->singleton('money-port', function ($app) {
+        $this->app->scoped('money-port', function ($app) {
             return new PaymentManager();
         });
 
