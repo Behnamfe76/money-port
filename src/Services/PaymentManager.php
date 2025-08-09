@@ -3,55 +3,51 @@
 namespace Fereydooni\MoneyPort\Services;
 
 use Fereydooni\MoneyPort\Contracts\PaymentGatewayInterface;
-use Fereydooni\MoneyPort\Contracts\PaymentDataInterface;
-use Fereydooni\MoneyPort\DTOs\PaymentData;
 use Fereydooni\MoneyPort\Exceptions\PaymentException;
-use Fereydooni\MoneyPort\Gateways\ZarinpalGateway;
+use Fereydooni\MoneyPort\Gateways\BehPardakhtGateway;
+use Fereydooni\MoneyPort\Gateways\IDPayGateway;
 use Fereydooni\MoneyPort\Gateways\MellatGateway;
+use Fereydooni\MoneyPort\Gateways\NextPayGateway;
+use Fereydooni\MoneyPort\Gateways\ParsianGateway;
+use Fereydooni\MoneyPort\Gateways\PasargadGateway;
+use Fereydooni\MoneyPort\Gateways\SamanGateway;
+use Fereydooni\MoneyPort\Gateways\SepehrGateway;
+use Fereydooni\MoneyPort\Gateways\ShaparakGateway;
+use Fereydooni\MoneyPort\Gateways\ZarinpalGateway;
 use Illuminate\Support\Facades\Config;
 
 class PaymentManager
 {
     private array $gateways = [];
-    private ?string $defaultGateway = null;
+    private string $defaultGateway;
 
     public function __construct()
     {
+        $this->defaultGateway = Config::get('money-port.default_gateway', 'zarinpal');
         $this->registerDefaultGateways();
     }
 
-    /**
-     * Register default payment gateways
-     */
     private function registerDefaultGateways(): void
     {
-        $this->registerGateway('zarinpal', new ZarinpalGateway($this->getGatewayConfig('zarinpal')));
-        $this->registerGateway('mellat', new MellatGateway($this->getGatewayConfig('mellat')));
-        
-        $this->defaultGateway = Config::get('money-port.default_gateway', 'zarinpal');
+        // Register all 10 Iranian payment gateways
+        $this->registerGateway('zarinpal', new ZarinpalGateway());
+        $this->registerGateway('mellat', new MellatGateway());
+        $this->registerGateway('parsian', new ParsianGateway());
+        $this->registerGateway('saman', new SamanGateway());
+        $this->registerGateway('pasargad', new PasargadGateway());
+        $this->registerGateway('idpay', new IDPayGateway());
+        $this->registerGateway('nextpay', new NextPayGateway());
+        $this->registerGateway('sepehr', new SepehrGateway());
+        $this->registerGateway('shaparak', new ShaparakGateway());
+        $this->registerGateway('behpardakht', new BehPardakhtGateway());
     }
 
-    /**
-     * Register a new payment gateway
-     *
-     * @param string $name
-     * @param PaymentGatewayInterface $gateway
-     * @return self
-     */
-    public function registerGateway(string $name, PaymentGatewayInterface $gateway): self
+    public function registerGateway(string $name, PaymentGatewayInterface $gateway): void
     {
         $this->gateways[$name] = $gateway;
-        return $this;
     }
 
-    /**
-     * Get a specific gateway by name
-     *
-     * @param string|null $name
-     * @return PaymentGatewayInterface
-     * @throws PaymentException
-     */
-    public function gateway(?string $name = null): PaymentGatewayInterface
+    public function getGateway(string $name = null): PaymentGatewayInterface
     {
         $gatewayName = $name ?? $this->defaultGateway;
 
@@ -62,109 +58,33 @@ class PaymentManager
         return $this->gateways[$gatewayName];
     }
 
-    /**
-     * Initialize a payment with the specified gateway
-     *
-     * @param array $data
-     * @param string|null $gateway
-     * @return array
-     */
-    public function initialize(array $data, ?string $gateway = null): array
-    {
-        return $this->gateway($gateway)->initialize($data);
-    }
-
-    /**
-     * Verify a payment with the specified gateway
-     *
-     * @param array $data
-     * @param string|null $gateway
-     * @return array
-     */
-    public function verify(array $data, ?string $gateway = null): array
-    {
-        return $this->gateway($gateway)->verify($data);
-    }
-
-    /**
-     * Refund a payment with the specified gateway
-     *
-     * @param array $data
-     * @param string|null $gateway
-     * @return array
-     */
-    public function refund(array $data, ?string $gateway = null): array
-    {
-        return $this->gateway($gateway)->refund($data);
-    }
-
-    /**
-     * Get payment status from the specified gateway
-     *
-     * @param string $transactionId
-     * @param string|null $gateway
-     * @return array
-     */
-    public function getStatus(string $transactionId, ?string $gateway = null): array
-    {
-        return $this->gateway($gateway)->getStatus($transactionId);
-    }
-
-    /**
-     * Get all registered gateways
-     *
-     * @return array
-     */
-    public function getGateways(): array
+    public function getAvailableGateways(): array
     {
         return array_keys($this->gateways);
     }
 
-    /**
-     * Get the default gateway name
-     *
-     * @return string|null
-     */
-    public function getDefaultGateway(): ?string
+    public function initialize(array $data, string $gateway = null): array
     {
-        return $this->defaultGateway;
+        return $this->getGateway($gateway)->initialize($data);
     }
 
-    /**
-     * Set the default gateway
-     *
-     * @param string $gateway
-     * @return self
-     */
-    public function setDefaultGateway(string $gateway): self
+    public function verify(array $data, string $gateway = null): array
     {
-        if (!isset($this->gateways[$gateway])) {
-            throw new PaymentException("Gateway '{$gateway}' not found");
-        }
-
-        $this->defaultGateway = $gateway;
-        return $this;
+        return $this->getGateway($gateway)->verify($data);
     }
 
-    /**
-     * Get gateway configuration from config
-     *
-     * @param string $gateway
-     * @return array
-     */
-    private function getGatewayConfig(string $gateway): array
+    public function refund(array $data, string $gateway = null): array
     {
-        return Config::get("money-port.gateways.{$gateway}", []);
+        return $this->getGateway($gateway)->refund($data);
     }
 
-    /**
-     * Create payment data from array
-     *
-     * @param array $data
-     * @return PaymentData
-     */
-    public function createPaymentData(array $data): PaymentData
+    public function getStatus(string $transactionId, string $gateway = null): array
     {
-        return PaymentData::create($data);
+        return $this->getGateway($gateway)->getStatus($transactionId);
+    }
+
+    public function getGatewayConfig(string $gatewayName): array
+    {
+        return Config::get("money-port.gateways.{$gatewayName}", []);
     }
 }

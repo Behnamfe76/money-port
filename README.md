@@ -1,25 +1,71 @@
 # MoneyPort - Laravel Payment Package
 
-A comprehensive Laravel payment package with strategy pattern for multiple payment gateways, specifically designed for Iranian payment gateways.
+A comprehensive Laravel payment package with strategy pattern for multiple payment gateways, specifically designed for Iranian payment systems.
 
-## Features
+## ✨ Features
 
-- 🚀 **Strategy Pattern Implementation** - Easy to switch between different payment gateways
-- 🔌 **Multiple Gateway Support** - Zarinpal, Mellat, and easily extensible for more
-- 🛡️ **Type Safety** - Built with PHP 8.1+ features and strict typing
-- 📝 **Comprehensive Logging** - All payment operations are logged for debugging
+- 🔄 **Strategy Pattern** - Easy to switch between payment gateways
+- 🏦 **10 Iranian Gateways** - Support for all major Iranian payment providers
+- 🚀 **Octane Compatible** - Uses scoped bindings for better Octane performance
 - 🔧 **Easy Configuration** - Simple configuration file with environment variables
 - 🎯 **Laravel Integration** - Native Laravel service provider and facade
-- 🚀 **Octane Compatible** - Uses scoped bindings for better Octane performance
 - 📦 **Package Ready** - Easy to install and use in any Laravel project
+- 🛡️ **Error Handling** - Comprehensive error handling and logging
+- 🔒 **Secure** - Built-in security features and validation
 
-## Supported Gateways
+## 🏦 Supported Payment Gateways
 
-- **Zarinpal** - Popular Iranian payment gateway
-- **Mellat** - Bank Mellat payment gateway
-- **Extensible** - Easy to add new gateways
+### 1. **Zarinpal** - زرین‌پال
+- Most popular Iranian payment gateway
+- Simple API integration
+- Supports sandbox mode
 
-## Requirements
+### 2. **Mellat Bank** - بانک ملت
+- Official bank gateway
+- SOAP-based API
+- Comprehensive transaction support
+
+### 3. **Parsian Bank** - بانک پارسیان
+- PEP (Parsian Electronic Payment) system
+- XML-based API
+- High security standards
+
+### 4. **Saman Bank** - بانک سامان
+- SEP (Saman Electronic Payment) system
+- RESTful API
+- Fast transaction processing
+
+### 5. **Pasargad Bank** - بانک پاسارگاد
+- Advanced payment system
+- Digital signature support
+- Multi-currency support
+
+### 6. **IDPay** - آیدی‌پی
+- Modern REST API
+- Comprehensive documentation
+- Sandbox environment
+
+### 7. **NextPay** - نکست‌پی
+- Simple integration
+- Multiple payment methods
+- Developer-friendly API
+
+### 8. **Sepehr** - سپهر
+- Shaparak electronic payment
+- Bank-independent
+- High reliability
+
+### 9. **Shaparak** - شاپرک
+- Central Bank gateway
+- Standardized API
+- Multi-bank support
+
+### 10. **BehPardakht** - به‌پرداخت
+- Comprehensive payment solutions
+- Advanced reporting
+- Multi-terminal support
+
+## 📋 Requirements
 
 - PHP 8.1 or higher
 - Laravel 10.x or 11.x
@@ -34,7 +80,7 @@ This package is fully compatible with Laravel Octane. It uses `scoped()` binding
 - Better memory management in long-running processes
 - Optimal performance in Octane environments
 
-## Installation
+## 🚀 Installation
 
 1. **Install the package via Composer:**
 
@@ -45,60 +91,103 @@ composer require fereydooni/money-port
 2. **Publish the configuration file:**
 
 ```bash
-php artisan vendor:publish --tag=money-port-config
+php artisan vendor:publish --provider="Fereydooni\MoneyPort\MoneyPortServiceProvider"
 ```
 
-3. **Add environment variables to your `.env` file:**
+3. **Configure your environment variables:**
 
 ```env
 # Default Gateway
 MONEY_PORT_DEFAULT_GATEWAY=zarinpal
 
 # Zarinpal Configuration
-ZARINPAL_MERCHANT_ID=your_merchant_id_here
-ZARINPAL_BASE_URL=https://api.zarinpal.com
+ZARINPAL_MERCHANT_ID=your_merchant_id
+ZARINPAL_BASE_URL=https://www.zarinpal.com/pg
+ZARINPAL_SANDBOX=false
 
 # Mellat Configuration
-MELLAT_TERMINAL_ID=your_terminal_id_here
-MELLAT_USERNAME=your_username_here
-MELLAT_PASSWORD=your_password_here
-MELLAT_BASE_URL=https://bpm.shaparak.ir
-MELLAT_PAYMENT_URL=https://bpm.shaparak.ir/pgwchannel/startpay.mellat
+MELLAT_TERMINAL_ID=your_terminal_id
+MELLAT_USERNAME=your_username
+MELLAT_PASSWORD=your_password
 
-# Optional Configuration
-MONEY_PORT_LOGGING_ENABLED=true
+# Parsian Configuration
+PARSIAN_PIN=your_pin
+PARSIAN_ORIGINATOR=your_originator
+
+# Saman Configuration
+SAMAN_TERMINAL_ID=your_terminal_id
+SAMAN_SECRET_KEY=your_secret_key
+
+# Pasargad Configuration
+PASARGAD_MERCHANT_CODE=your_merchant_code
+PASARGAD_TERMINAL_CODE=your_terminal_code
+PASARGAD_PRIVATE_KEY=your_private_key
+
+# IDPay Configuration
+IDPAY_API_KEY=your_api_key
+IDPAY_MERCHANT_NAME=your_merchant_name
+IDPAY_MERCHANT_PHONE=your_phone
+IDPAY_MERCHANT_EMAIL=your_email
+
+# NextPay Configuration
+NEXTPAY_API_KEY=your_api_key
+NEXTPAY_CUSTOMER_PHONE=your_phone
+
+# Sepehr Configuration
+SEPEHR_TERMINAL_ID=your_terminal_id
+SEPEHR_SECRET_KEY=your_secret_key
+
+# Shaparak Configuration
+SHAPARAK_MERCHANT_ID=your_merchant_id
+
+# BehPardakht Configuration
+BEHPARDAKHT_USERNAME=your_username
+BEHPARDAKHT_PASSWORD=your_password
+BEHPARDAKHT_PAYER_ID=your_payer_id
+
+# Logging Configuration
+MONEY_PORT_LOGGING=true
+MONEY_PORT_LOG_CHANNEL=payment
 MONEY_PORT_LOG_LEVEL=info
-MONEY_PORT_REQUEST_TIMEOUT=30
-MONEY_PORT_CONNECTION_TIMEOUT=10
+
+# HTTP Configuration
+MONEY_PORT_TIMEOUT=30
+MONEY_PORT_RETRY_ATTEMPTS=3
+MONEY_PORT_RETRY_DELAY=1000
 ```
 
-## Basic Usage
+## 📖 Basic Usage
 
 ### Using the Facade
 
 ```php
 use Fereydooni\MoneyPort\Facades\MoneyPort;
 
-// Initialize a payment
-$paymentData = [
+// Initialize payment with default gateway
+$payment = MoneyPort::initialize([
     'amount' => 100000, // Amount in Rials
     'description' => 'Payment for order #123',
-    'callback_url' => 'https://yourdomain.com/payment/callback',
-];
+    'callback_url' => 'https://yoursite.com/payment/callback',
+    'currency' => 'IRR'
+]);
 
-$result = MoneyPort::initialize($paymentData);
-
-// Verify a payment
-$verificationData = [
-    'authority' => 'received_authority_from_callback',
+// Initialize payment with specific gateway
+$payment = MoneyPort::initialize([
     'amount' => 100000,
-    'transaction_id' => 'your_transaction_id',
-];
+    'description' => 'Payment for order #123',
+    'callback_url' => 'https://yoursite.com/payment/callback',
+    'currency' => 'IRR'
+], 'mellat');
 
-$verification = MoneyPort::verify($verificationData);
+// Verify payment
+$verification = MoneyPort::verify([
+    'token' => 'payment_token_from_callback',
+    'amount' => 100000,
+    'transaction_id' => 'order_123'
+], 'mellat');
 
-// Use specific gateway
-$zarinpalResult = MoneyPort::gateway('zarinpal')->initialize($paymentData);
+// Get available gateways
+$gateways = MoneyPort::getAvailableGateways();
 ```
 
 ### Using the Service Class
@@ -112,85 +201,46 @@ class PaymentController extends Controller
         private PaymentManager $paymentManager
     ) {}
 
-    public function initialize(Request $request)
+    public function processPayment(Request $request)
     {
-        $paymentData = [
+        $payment = $this->paymentManager->initialize([
             'amount' => $request->amount,
             'description' => $request->description,
             'callback_url' => route('payment.callback'),
-        ];
+            'currency' => 'IRR'
+        ], 'zarinpal');
 
-        try {
-            $result = $this->paymentManager->initialize($paymentData, 'zarinpal');
-            
-            return response()->json([
-                'success' => true,
-                'payment_url' => $result['payment_url'],
-                'authority' => $result['authority'],
-            ]);
-        } catch (\Exception $e) {
-            return response()->json([
-                'success' => false,
-                'message' => $e->getMessage(),
-            ], 400);
-        }
+        return redirect($payment['payment_url']);
     }
 
-    public function callback(Request $request)
+    public function verifyPayment(Request $request)
     {
-        try {
-            $verification = $this->paymentManager->verify([
-                'authority' => $request->authority,
-                'amount' => $request->amount,
-                'transaction_id' => $request->transaction_id,
-            ], 'zarinpal');
+        $verification = $this->paymentManager->verify([
+            'token' => $request->token,
+            'amount' => $request->amount,
+            'transaction_id' => $request->transaction_id
+        ], 'zarinpal');
 
-            // Process successful payment
-            return redirect()->route('payment.success');
-        } catch (\Exception $e) {
-            // Handle payment failure
-            return redirect()->route('payment.failed');
+        if ($verification['success']) {
+            // Payment successful
+            return response()->json(['message' => 'Payment verified']);
         }
+
+        return response()->json(['error' => 'Payment verification failed'], 400);
     }
 }
 ```
 
-### Creating Payment Data
+## 🔧 Adding New Gateways
 
-```php
-use Fereydooni\MoneyPort\DTOs\PaymentData;
+To add a new payment gateway:
 
-// Create payment data with static method
-$paymentData = PaymentData::create([
-    'amount' => 100000,
-    'currency' => 'IRR',
-    'description' => 'Order payment',
-    'callback_url' => 'https://yourdomain.com/callback',
-    'transaction_id' => 'TXN_123',
-    'additional_data' => [
-        'order_id' => 123,
-        'user_id' => 456,
-    ],
-]);
-
-// Or create with constructor
-$paymentData = new PaymentData(
-    amount: 100000,
-    currency: 'IRR',
-    description: 'Order payment',
-    callbackUrl: 'https://yourdomain.com/callback',
-    transactionId: 'TXN_123'
-);
-```
-
-## Adding New Gateways
-
-To add a new payment gateway, implement the `PaymentGatewayInterface`:
+1. **Create a new gateway class:**
 
 ```php
 <?php
 
-namespace App\PaymentGateways;
+namespace App\Gateways;
 
 use Fereydooni\MoneyPort\Abstracts\AbstractPaymentGateway;
 use Fereydooni\MoneyPort\Contracts\PaymentDataInterface;
@@ -199,29 +249,27 @@ class CustomGateway extends AbstractPaymentGateway
 {
     protected function validateConfig(): void
     {
-        if (empty($this->getConfig('api_key'))) {
-            throw new PaymentException('API key is required');
-        }
+        // Validate required configuration
     }
 
     public function initialize(array $data): array
     {
-        // Your implementation here
+        // Initialize payment logic
     }
 
     public function verify(array $data): array
     {
-        // Your implementation here
+        // Verify payment logic
     }
 
     public function refund(array $data): array
     {
-        // Your implementation here
+        // Refund logic
     }
 
     public function getStatus(string $transactionId): array
     {
-        // Your implementation here
+        // Get status logic
     }
 
     public function getGatewayName(): string
@@ -231,88 +279,89 @@ class CustomGateway extends AbstractPaymentGateway
 }
 ```
 
-Then register it in your service provider:
+2. **Register the gateway:**
 
 ```php
-use App\PaymentGateways\CustomGateway;
+use App\Gateways\CustomGateway;
 
-public function boot()
-{
-    $this->app->make('money-port')->registerGateway('custom', new CustomGateway([
-        'api_key' => config('services.custom.api_key'),
-        'base_url' => config('services.custom.base_url'),
-    ]));
-}
+// In your service provider or controller
+MoneyPort::registerGateway('custom', new CustomGateway());
 ```
 
-## Configuration
+## ⚙️ Configuration
 
-The package configuration file `config/money-port.php` contains:
+The package configuration file (`config/money-port.php`) contains:
 
 - **Default Gateway**: Set the default payment gateway
 - **Gateway Configurations**: Individual settings for each gateway
-- **Logging Settings**: Control logging behavior
-- **Timeout Settings**: HTTP request timeouts
+- **Logging Options**: Configure payment operation logging
+- **HTTP Settings**: Timeout, retry attempts, and delay configuration
 
-## Error Handling
+## 🚨 Error Handling
 
-The package throws `PaymentException` for all payment-related errors:
+The package includes comprehensive error handling:
 
 ```php
 use Fereydooni\MoneyPort\Exceptions\PaymentException;
 
 try {
-    $result = MoneyPort::initialize($paymentData);
+    $payment = MoneyPort::initialize($data);
 } catch (PaymentException $e) {
     // Handle payment-specific errors
     Log::error('Payment failed: ' . $e->getMessage());
-} catch (\Exception $e) {
-    // Handle other errors
+} catch (Exception $e) {
+    // Handle general errors
     Log::error('Unexpected error: ' . $e->getMessage());
 }
 ```
 
-## Logging
+## 📝 Logging
 
-All payment operations are automatically logged:
+Enable logging to track payment operations:
 
-- Payment initialization
-- Payment verification
-- Payment refunds
-- Status checks
-- Error conditions
+```php
+// Logs are automatically created for all payment operations
+// Configure in config/money-port.php
+'logging' => [
+    'enabled' => true,
+    'channel' => 'payment',
+    'level' => 'info',
+],
+```
 
-Logs include gateway name, operation type, request data, and response data.
+## 🧪 Testing
 
-## Testing
-
-The package includes testing support with Orchestra Testbench:
+Run the package tests:
 
 ```bash
 composer test
 ```
 
-## Contributing
+## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests
-5. Submit a pull request
+2. Create your feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## License
+## 📄 License
 
 This package is open-sourced software licensed under the [MIT license](LICENSE).
 
-## Support
+## 🆘 Support
 
-For support, please open an issue on GitHub or contact the maintainer.
+If you encounter any issues or have questions:
 
-## Changelog
+- Create an issue on GitHub
+- Check the documentation
+- Review the configuration examples
 
-### 1.0.0
-- Initial release
+## 📈 Changelog
+
+### v1.0.0
+- Initial release with 10 Iranian payment gateways
 - Strategy pattern implementation
-- Zarinpal and Mellat gateway support
-- Laravel service provider and facade
-- Comprehensive logging and error handling
+- Laravel Octane compatibility
+- Comprehensive error handling and logging
+- Easy configuration management
