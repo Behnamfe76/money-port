@@ -43,7 +43,7 @@ abstract class AbstractPaymentGateway implements PaymentGatewayInterface
     {
         try {
             $url = $this->baseUrl . $endpoint;
-            
+
             $response = Http::withHeaders($this->headers)
                 ->timeout(30)
                 ->send($method, $url, $data);

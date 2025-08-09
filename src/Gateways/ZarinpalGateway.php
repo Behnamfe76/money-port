@@ -37,7 +37,7 @@ class ZarinpalGateway extends AbstractPaymentGateway
         ];
 
         $response = $this->makeRequest('POST', '/pg/v4/payment/request.json', $requestData);
-        
+
         $this->logOperation('initialize', $requestData, $response);
 
         if ($response['data']['code'] !== 100) {
@@ -66,7 +66,7 @@ class ZarinpalGateway extends AbstractPaymentGateway
         ];
 
         $response = $this->makeRequest('POST', '/pg/v4/payment/verify.json', $requestData);
-        
+
         $this->logOperation('verify', $requestData, $response);
 
         if ($response['data']['code'] !== 100) {
