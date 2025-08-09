@@ -3,6 +3,7 @@
 namespace Fereydooni\MoneyPort\Services;
 
 use Fereydooni\MoneyPort\Contracts\PaymentGatewayInterface;
+use Fereydooni\MoneyPort\Enums\Gateway;
 use Fereydooni\MoneyPort\Exceptions\PaymentException;
 use Fereydooni\MoneyPort\Gateways\BehPardakhtGateway;
 use Fereydooni\MoneyPort\Gateways\IDPayGateway;
@@ -19,37 +20,69 @@ use Illuminate\Support\Facades\Config;
 class PaymentManager
 {
     private array $gateways = [];
-    private string $defaultGateway;
+    private Gateway $defaultGateway;
+    private ?Gateway $currentGateway = null;
 
     public function __construct()
     {
-        $this->defaultGateway = Config::get('money-port.default_gateway', 'zarinpal');
-        $this->registerDefaultGateways();
+        $this->defaultGateway = Gateway::ZARINPAL;
+        $this->registerEnabledGateways();
     }
 
-    private function registerDefaultGateways(): void
+    private function registerEnabledGateways(): void
     {
-        // Register all 10 Iranian payment gateways
-        $this->registerGateway('zarinpal', new ZarinpalGateway());
-        $this->registerGateway('mellat', new MellatGateway());
-        $this->registerGateway('parsian', new ParsianGateway());
-        $this->registerGateway('saman', new SamanGateway());
-        $this->registerGateway('pasargad', new PasargadGateway());
-        $this->registerGateway('idpay', new IDPayGateway());
-        $this->registerGateway('nextpay', new NextPayGateway());
-        $this->registerGateway('sepehr', new SepehrGateway());
-        $this->registerGateway('shaparak', new ShaparakGateway());
-        $this->registerGateway('behpardakht', new BehPardakhtGateway());
+        $config = Config::get('money-port.gateways', []);
+
+        // Only register gateways that are enabled in config
+        if (($config['zarinpal']['enabled'] ?? true)) {
+            $this->registerGateway(Gateway::ZARINPAL, new ZarinpalGateway($config['zarinpal'] ?? []));
+        }
+
+        if (($config['mellat']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::MELLAT, new MellatGateway($config['mellat'] ?? []));
+        }
+
+        if (($config['parsian']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::PARSIAN, new ParsianGateway($config['parsian'] ?? []));
+        }
+
+        if (($config['saman']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::SAMAN, new SamanGateway($config['saman'] ?? []));
+        }
+
+        if (($config['pasargad']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::PASARGAD, new PasargadGateway($config['pasargad'] ?? []));
+        }
+
+        if (($config['idpay']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::IDPAY, new IDPayGateway($config['idpay'] ?? []));
+        }
+
+        if (($config['nextpay']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::NEXTPAY, new NextPayGateway($config['nextpay'] ?? []));
+        }
+
+        if (($config['sepehr']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::SEPEHR, new SepehrGateway($config['sepehr'] ?? []));
+        }
+
+        if (($config['shaparak']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::SHAPARAK, new ShaparakGateway($config['shaparak'] ?? []));
+        }
+
+        if (($config['behpardakht']['enabled'] ?? false)) {
+            $this->registerGateway(Gateway::BEHPARDAKHT, new BehPardakhtGateway($config['behpardakht'] ?? []));
+        }
     }
 
-    public function registerGateway(string $name, PaymentGatewayInterface $gateway): void
+    public function registerGateway(Gateway $name, PaymentGatewayInterface $gateway): void
     {
-        $this->gateways[$name] = $gateway;
+        $this->gateways[$name->value] = $gateway;
     }
 
-    public function getGateway(string $name = null): PaymentGatewayInterface
+    public function getGateway(?string $name = null): PaymentGatewayInterface
     {
-        $gatewayName = $name ?? $this->defaultGateway;
+        $gatewayName = $name ?? $this->currentGateway?->value ?? $this->defaultGateway->value;
 
         if (!isset($this->gateways[$gatewayName])) {
             throw new PaymentException("Payment gateway '{$gatewayName}' not found");
@@ -63,28 +96,73 @@ class PaymentManager
         return array_keys($this->gateways);
     }
 
-    public function initialize(array $data, string $gateway = null): array
+    public function initialize(array $data, ?string $gateway = null): array
     {
-        return $this->getGateway($gateway)->initialize($data);
+        // Set current gateway if specified, otherwise use default
+        if ($gateway) {
+            $gatewayEnum = Gateway::fromString($gateway);
+            if (!$gatewayEnum) {
+                throw new PaymentException("Invalid gateway '{$gateway}'");
+            }
+            $this->currentGateway = $gatewayEnum;
+        } else {
+            $this->currentGateway = $this->defaultGateway;
+        }
+
+        return $this->getGateway()->initialize($data);
     }
 
-    public function verify(array $data, string $gateway = null): array
+    public function verify(array $data, ?string $gateway = null): array
     {
-        return $this->getGateway($gateway)->verify($data);
+        if ($gateway) {
+            $gatewayEnum = Gateway::fromString($gateway);
+            if (!$gatewayEnum) {
+                throw new PaymentException("Invalid gateway '{$gateway}'");
+            }
+            $this->currentGateway = $gatewayEnum;
+        }
+
+        return $this->getGateway()->verify($data);
     }
 
-    public function refund(array $data, string $gateway = null): array
+    public function refund(array $data, ?string $gateway = null): array
     {
-        return $this->getGateway($gateway)->refund($data);
+        if ($gateway) {
+            $gatewayEnum = Gateway::fromString($gateway);
+            if (!$gatewayEnum) {
+                throw new PaymentException("Invalid gateway '{$gateway}'");
+            }
+            $this->currentGateway = $gatewayEnum;
+        }
+
+        return $this->getGateway()->refund($data);
     }
 
-    public function getStatus(string $transactionId, string $gateway = null): array
+    public function getStatus(string $transactionId, ?string $gateway = null): array
     {
-        return $this->getGateway($gateway)->getStatus($transactionId);
+        if ($gateway) {
+            $gatewayEnum = Gateway::fromString($gateway);
+            if (!$gatewayEnum) {
+                throw new PaymentException("Invalid gateway '{$gateway}'");
+            }
+            $this->currentGateway = $gatewayEnum;
+        }
+
+        return $this->getGateway()->getStatus($transactionId);
     }
 
     public function getGatewayConfig(string $gatewayName): array
     {
         return Config::get("money-port.gateways.{$gatewayName}", []);
+    }
+
+    public function getCurrentGateway(): ?Gateway
+    {
+        return $this->currentGateway;
+    }
+
+    public function getDefaultGateway(): Gateway
+    {
+        return $this->defaultGateway;
     }
 }
